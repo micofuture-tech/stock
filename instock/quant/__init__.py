@@ -15,6 +15,7 @@ Provides:
 __all__ = [
     "data_provider",
     "signal_engine",
+    "core12_screener",
     "ai_analyzer",
     "daily_report",
     "broker_base",

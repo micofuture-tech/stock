@@ -142,6 +142,25 @@ def _cmd_paper_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_screen_core12(args: argparse.Namespace) -> int:
+    from instock.quant.core12_screener import (
+        run_full_market_core12_screen,
+        save_core12_screening_report,
+    )
+
+    result = run_full_market_core12_screen(
+        min_amount_cny=args.min_amount_yi * 1e8,
+        exclude_bj=args.exclude_bj,
+        max_stocks=args.max_stocks,
+        max_workers=args.workers,
+        end_date=args.end_date,
+    )
+    saved = save_core12_screening_report(result, output_dir=args.output, top_n_detail=args.top_n)
+    print(json.dumps(result["funnel"], ensure_ascii=False, indent=2))
+    print(f"Core 1.2 全市场筛选报告已生成:\n  Markdown: {saved['markdown']}\n  JSON:     {saved['json']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="instock-quant", description="A 股量化选股、买卖点分析与模拟盘 CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -150,6 +169,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--code", default="000001", help="测试股票代码，默认 000001")
     p_test.add_argument("--days", type=int, default=30, help="回看自然日天数")
     p_test.set_defaults(func=_cmd_test_sources)
+
+    p_c12 = sub.add_parser("screen-core12", help="按 Core 1.2 规则执行全市场 A 股筛选")
+    p_c12.add_argument("--min-amount-yi", type=float, default=1.0, help="当日最低成交额过滤（亿元），默认 1.0")
+    p_c12.add_argument("--exclude-bj", action="store_true", help="是否排除北交所标的")
+    p_c12.add_argument("--max-stocks", type=int, default=None, help="可选：仅评估按成交额排序的前 N 只活跃股")
+    p_c12.add_argument("--workers", type=int, default=16, help="并发拉取线程数，默认 16")
+    p_c12.add_argument("--end-date", default=None, help="截止日期 YYYYMMDD（默认最新完成交易日）")
+    p_c12.add_argument("--top-n", type=int, default=20, help="报告重点展示前 N 只入选标的")
+    p_c12.add_argument("--output", default="instock/reports", help="报告输出目录")
+    p_c12.set_defaults(func=_cmd_screen_core12)
 
     p_ana = sub.add_parser("analyze", help="运行每日分析、买卖点位计算与 AI 研判")
     p_ana.add_argument("--codes", required=True, help="逗号分隔的 A 股代码，如 600519,000001,300750")

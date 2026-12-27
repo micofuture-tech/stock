@@ -312,8 +312,12 @@ def fetch_hist_tencent(
     bars = max(60, min(1500, int((d1 - d0).days * 0.8) + 30))
 
     adj_param = adjust if adjust in ("qfq", "hfq") else ""
-    url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
-    params = {"param": f"{tsym},day,{start_d},{end_d},{bars},{adj_param}"}
+    if adj_param:
+        url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
+        params = {"param": f"{tsym},day,{start_d},{end_d},{bars},{adj_param}"}
+    else:
+        url = "https://web.ifzq.gtimg.cn/appstock/app/kline/kline"
+        params = {"param": f"{tsym},day,{start_d},{end_d},{bars}"}
     sess = session or _build_http_session()
     resp = sess.get(url, params=params, timeout=timeout)
     resp.raise_for_status()

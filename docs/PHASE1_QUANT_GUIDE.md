@@ -85,3 +85,18 @@ python3 -m instock.quant.cli paper-sell \
    broker.connect()
    ```
 3. 实盘发单前必须经过至少 1–2 个月的模拟盘正向验证，并保留 `RiskConfig` 中的单票仓位上限与单日亏损熔断限制。
+
+---
+
+## Core 1.2 全市场选股（`screen-core12`）
+
+依据《Core 1.2 交易规则》实现的全市场筛选器：`instock/quant/core12_screener.py`。
+
+```bash
+python3 -m instock.quant.cli screen-core12 \
+    --min-amount-yi 1.0 --workers 16 --top-n 25 --output instock/reports
+```
+
+流程：新浪全市场快照与市场广度 → 剔除停牌/ST/退市 → 成交额过滤 → 260 日预热（腾讯前复权日线 + 周线重采样）→ 唯一主模型 A/B/C/D → 统一 2+5 硬闸门（两必要 + 结构确认 + ≥2/5 细节 + 计费后保守 R:R ≥ 1.5）→ 0.25%/0.75%/1% 风险仓位、三情景与反方证据 → Markdown/JSON 报告。
+
+注意：趋势模板、VCP、酒田标签、心理状态均为 Q/C 项，不计入 2+5 分数；未完成个人心理自评时，报告结果一律为研究候选，不构成实盘准入。
