@@ -379,11 +379,27 @@ def stock_hist_cache(code, date_start, date_end=None, is_cache=True, adjust=''):
         if os.path.isfile(cache_file):
             return pd.read_pickle(cache_file, compression="gzip")
         else:
-            if date_end is not None:
-                stock = she.stock_zh_a_hist(symbol=code, period="daily", start_date=date_start, end_date=date_end,
-                                            adjust=adjust)
-            else:
-                stock = she.stock_zh_a_hist(symbol=code, period="daily", start_date=date_start, adjust=adjust)
+            stock = None
+            try:
+                if date_end is not None:
+                    stock = she.stock_zh_a_hist(symbol=code, period="daily", start_date=date_start, end_date=date_end,
+                                                adjust=adjust)
+                else:
+                    stock = she.stock_zh_a_hist(symbol=code, period="daily", start_date=date_start, adjust=adjust)
+            except Exception as em_err:
+                logging.warning(f"stockfetch.stock_hist_cache 东财接口失败，切换多源兜底：{code} -> {em_err}")
+
+            if stock is None or len(stock.index) == 0:
+                from instock.quant.data_provider import get_default_provider
+                fallback_df, fallback_src = get_default_provider().fetch_hist_with_source(
+                    symbol=code,
+                    start_date=date_start,
+                    end_date=date_end,
+                    adjust=adjust,
+                )
+                if fallback_df is not None and len(fallback_df.index) > 0:
+                    logging.info(f"stockfetch.stock_hist_cache 多源兜底成功：{code} <- {fallback_src}")
+                    stock = fallback_df
 
             if stock is None or len(stock.index) == 0:
                 return None
